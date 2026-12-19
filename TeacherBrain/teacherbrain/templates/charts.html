@@ -1,0 +1,10 @@
+{% macro percent(value,count) %}{{ ((value/count)|round|int)|string ~ '%' if count else '—' }}{% endmacro %}
+{% macro metrics(s) %}
+<div class="metrics">
+<div>Students<strong>{{s.students}}</strong>Unique students</div>
+<div>Attendance<strong>{{percent(s.present*100,s.total)}}</strong>{{s.present}} of {{s.total}} marks</div>
+<div>Performance<strong>{{percent(s.points,s.graded)}}</strong>{{s.graded}} graded results</div>
+</div>{% endmacro %}
+{% macro bar(value,count,label) %}<div class="meter"><span>{{label}}</span><progress aria-label="{{label}}" value="{{value/count if count else 0}}" max="100"></progress><b>{{percent(value,count)}}</b></div>{% endmacro %}
+{% macro bars(s) %}<div class="mycharts">{{bar(s.present*100,s.total,'Attendance')}}{{bar(s.points,s.graded,'Performance')}}</div>{% endmacro %}
+{% macro note() %}<p class="note">Late arrivals count as present. Excused and unmarked days are excluded. Performance averages graded assignments and quizzes equally. A dash means no data yet.</p>{% endmacro %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}
+<small>ADMINISTRATION</small><h1>People</h1>
+{% for u in users %}<article class="row"><div><b>{{u.name}}</b><br>{{u.email}}</div>
+{% if u.id!=g.uid %}<form class="row" method="post">{{token()}}<input type="hidden" name="user" value="{{u.id}}">
+<select aria-label="Role for {{u.email}}" name="role">{% for role in ['student','teacher','admin'] %}<option {{'selected' if role==u.role}}>{{role}}</option>{% endfor %}</select>
+<button>Save role</button></form>{% else %}Admin · You{% endif %}</article>{% endfor %}
+<h2>Recent activity</h2>{% for e in events %}<p>{{e.created}} UTC · {{e.email or 'System'}} · {{e.action}}</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}
+<article class="narrow"><h2>{{'Reset password' if forgot or reset else 'Verify email'}}</h2>
+<form method="post">{{token()}}
+{% if forgot %}<label>Email address<input type="email" required name="email" maxlength="254" autocomplete="email"></label><button>Send code</button>
+{% else %}<p>{{'If your email has a password account, check your inbox.' if reset else 'Check your inbox.'}} Enter the code here within 10 minutes.</p>
+<label>8-digit code<input type="text" name="code" inputmode="numeric" pattern="[0-9]{8}" autocomplete="one-time-code" required></label>
+{% if reset %}<label>New password<input type="password" name="password" required minlength="10" maxlength="256" autocomplete="new-password"></label>{% endif %}
+<button>{{'Reset password' if reset else 'Verify and continue'}}</button>{% endif %}</form><p><a href="/login">Back to sign in</a></p></article>
+{% endblock %}

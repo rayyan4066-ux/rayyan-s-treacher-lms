@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block content %}
+<article class="narrow"><small>WELCOME TO TEACHERBRAIN</small><h2>Are you a teacher or a student?</h2>
+<p>Signed in with Google as {{email}}</p>
+<form method="post">{{token()}}{% include 'roles.html' %}
+<p>Teachers manage classes and grades. Students submit work and track progress. We’ll remember your choice.</p>
+<button>Open my dashboard →</button></form><p><a href="/google">Use another Google account</a></p></article>
+{% endblock %}

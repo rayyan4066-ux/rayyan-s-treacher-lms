@@ -1,0 +1,3 @@
+<fieldset><legend>I am a</legend>
+{% for value in ['teacher','student'] %}<label class="option"><input type="radio" name="role" required value="{{value}}" {{'checked' if request.form.get('role')==value}}> {{value|capitalize}}</label>{% endfor %}
+</fieldset>

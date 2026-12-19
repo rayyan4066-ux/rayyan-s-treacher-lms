@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<div class="welcome"><section class="art"><small>TEACHERBRAIN / LEARNING SPACE</small>
+<h1>Room to learn.<br>Space to teach.</h1><p>Keep lessons, practice and feedback together.</p><img alt="" src="/static/books.svg"></section>
+<article><h2>{{"Create an account" if signup else "Welcome back"}}</h2>
+<p>{{"Choose your role to set up your dashboard." if signup else "Sign in to your learning space."}}</p>
+<form method="post">{{token()}}
+{% if signup %}{% include 'roles.html' %}<label>Full name<input required maxlength="60" name="name" autocomplete="name"></label>{% endif %}
+<label>Email address<input type="email" required name="email" maxlength="254" autocomplete="email"></label>
+<label>Password<input required type="password" name="password" minlength="10" maxlength="256" placeholder="At least 10 characters" autocomplete="{{'new-password' if signup else 'current-password'}}"></label>
+<button>{{"Create account" if signup else "Sign in"}} →</button></form>
+{% if not signup and config.MAIL_ENABLED %}<p><a href="/forgot">Forgot password?</a></p>{% endif %}
+{% if google %}<p><a class="google" href="/google">Continue with Google</a></p><p class="note">New Google users choose Teacher or Student.</p>{% endif %}
+<p>{% if signup %}Already registered? <a href="/login">Sign in</a>{% else %}New here? <a href="/register">Create an account</a>{% endif %}</p></article></div>
+{% endblock %}

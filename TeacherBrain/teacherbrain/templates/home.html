@@ -1,0 +1,69 @@
+{% extends "base.html" %}{% from 'charts.html' import bars,metrics,note %}
+{% block content %}
+{% if current %}<a href="/">← All courses</a>{% else %}<small>{{g.role|upper}} WORKSPACE · {{g.user.name}}</small>{% endif %}
+{% if not current and not kind %}
+<section class="hero"><div><h1>My courses</h1>
+<p>{{courses|length}} courses &nbsp; / &nbsp; {{courses|sum(attribute='lessons')}} lessons &nbsp; / &nbsp; {{items|length}} assignments</p>
+{% if g.staff %}<details><summary>＋ New course</summary><form method="post" action="/create">{{token()}}
+<label>Course title<input name="title" maxlength="120" required></label><label>Description<textarea name="description" maxlength="1000"></textarea></label><button>Create course</button></form></details>{% endif %}</div><img alt="" src="/static/books.svg"></section>
+{% if g.staff %}
+<h2>Class overview</h2>{{metrics(overall)}}
+<article><div class="row"><h3>Compare courses</h3><span>{{stats.values()|sum(attribute='students')}} enrollments</span></div>
+{% for c in courses %}<div class="compare"><div><a href="/course/{{c.id}}/students">{{c.title}}</a><div>{{stats[c.id].students}} students · #{{c.id}}</div></div>
+{{bars(stats[c.id])}}<a class="plain" href="/course/{{c.id}}/students">Manage class →</a></div>
+{% else %}<p>Create your first course to add students.</p>{% endfor %}{{note()}}</article><h2>Course content</h2>
+{% else %}
+{% for c in courses if c.url %}<article class="row"><div><small>LIVE CLASS · #{{c.id}}</small><h3>{{c.title}}</h3>{{c.name}}</div>
+<a class="manage" href="{{c.url}}" target="_blank" rel="noopener noreferrer">Join class ↗</a></article>{% endfor %}
+{% if courses %}<h2>My attendance & marks</h2>{{note()}}{% endif %}{% endif %}
+<div class="grid">{% for c in courses %}<a class="card" href="/course/{{c.id}}"><div class="row"><small>COURSE / {{'%02d'|format(c.id)}}</small><b>↗</b></div>
+<h2>{{c.title}}</h2><p>{{(c.description or '')|truncate(120)}}</p>
+{% if not g.staff %}{{bars(stats[c.id])}}<div class="note">View marks & attendance history →</div>{% endif %}
+<footer>{{c.name}} · {{c.lessons}} lessons
+{% if g.staff %} · {{stats[c.id].students}} enrolled{% else %}<progress aria-label="Lessons completed" max="{{c.lessons or 1}}" value="{{stats[c.id].lessons}}"></progress>{{stats[c.id].lessons}} completed{% endif %}</footer></a>
+{% else %}<article>{{'Create a course above to start publishing lessons.' if g.staff else 'Give your teacher your registered email to join a course.'}}</article>{% endfor %}</div>
+{% if google %}{% if g.user.linked %}<p>Google connected · {{g.user.email}}</p>{% else %}
+<article><details><summary>Connect Google</summary><p>Confirm your password, then select the Google account for {{g.user.email}}.</p>
+<form method="post" action="/connect-google">{{token()}}<label>Current password<input name="password" type="password" autocomplete="current-password" required></label><button>Connect Google</button></form></details></article>{% endif %}{% endif %}
+<h2>Deadlines</h2>
+{% for i in items|selectattr('due')|sort(attribute='due') if not i.submitted %}<article class="row"><a href="/course/{{i.course}}#item{{i.id}}">{{i.title}} · {{i.course_name}}</a><span>{{'Past due · ' if i.due < today}}{{i.due}}</span></article>
+{% else %}<p>No pending deadlines.</p>{% endfor %}
+{% else %}
+<h1>{{current.title if current else {'Lesson':'Lessons','Assignment':'Assignments','Quiz':'Quizzes','Material':'Library'}[kind]}}</h1>
+{% if current %}<p>{{current.description or ''}}</p>
+{% if current.url or g.staff %}<article id="live"><div class="row"><h2>Live class</h2>
+{% if current.url %}<a class="manage" href="{{current.url}}" target="_blank" rel="noopener noreferrer">Join class ↗</a>{% endif %}</div>
+{% if g.staff %}<form method="post" action="/course/{{current.id}}/link">{{token()}}
+<label>Class link<input type="url" name="url" required maxlength="2048" placeholder="https://meet.google.com/..." value="{{current.url or ''}}"></label>
+<button>{{'Update link' if current.url else 'Share with class'}}</button>
+{% if current.url %}<button class="plain" name="remove" value="yes" formnovalidate>Remove link</button>{% endif %}</form>{% endif %}</article>{% endif %}
+{% if g.staff %}{% include 'manage.html' %}{% else %}
+{% set s=stats[current.id] %}<article class="myresults"><h2>My attendance & marks</h2>{{bars(s)}}
+<p>{{s.present}} of {{s.total}} classes attended · {{s.graded}} graded results</p>{{note()}}
+<details open><summary>My marks</summary>{% for i in items if i.kind in ('Quiz','Assignment') %}
+<p class="row"><a href="#item{{i.id}}">{{i.title}}</a>
+{% if i.score!=none %}<b>{{i.score}} / 100</b>{% elif i.submitted %}Awaiting grade{% else %}Not submitted{% endif %}</p>
+{% else %}<p>No assessments yet.</p>{% endfor %}</details>
+<details><summary>Attendance history · {{history|length}} records</summary>
+{% for mark in history %}<p class="row"><time>{{mark.day}}</time><b>{{mark.status}}</b></p>{% else %}<p>No attendance recorded yet.</p>{% endfor %}</details></article>
+{% endif %}<h2>Course content</h2>{% endif %}
+{% for i in items %}
+<article id="item{{i.id}}"><div class="row"><small>{{i.kind|upper}}</small>{% if not current %}<a href="/course/{{i.course}}#item{{i.id}}">{{i.course_name}} ↗</a>{% endif %}</div>
+<h2>{{i.title}}</h2>{% if i.due %}<span>Due {{i.due}} · Late work accepted</span>{% endif %}
+<p class="text">{{i.body or ''}}</p>
+{% if i.video %}<p><a href="{{i.video}}" target="_blank" rel="noreferrer">Watch video ↗</a></p>{% endif %}
+{% if i.filename %}<a href="/file/{{i.id}}">↓ Download {{i.filename}}</a>
+{% elif g.staff %}
+{% if i.options %}{% for o in decode(i.options) %}<p>{{loop.index}}. {{o}} {{'✓' if loop.index==i.answer|int}}</p>{% endfor %}{% endif %}
+{% if i.kind=='Assignment' %}{% for r in grades if r.item==i.id %}<details><summary>{{r.name}} · {{r.email}} · {{r.submitted}} UTC · {{r.score|string + '/100' if r.score!=none else 'Needs review'}}</summary><p class="text">{{r.response}}</p>
+<form method="post" action="/respond/{{i.id}}">{{token()}}<input type="hidden" name="student" value="{{r.student}}">
+<label>Grade out of 100<input required type="number" min="0" max="100" name="score" value="{{r.score if r.score!=none else ''}}"></label>
+<label>Feedback<textarea name="feedback" maxlength="2000">{{r.feedback or ''}}</textarea></label><button>Save grade</button></form></details>{% else %}<p>No submissions yet.</p>{% endfor %}{% endif %}
+{% elif i.submitted %}
+<aside>{% if i.options %}Your answer · {{decode(i.options)[i.response|int-1]}} · {{'Correct' if i.score else 'Incorrect'}}{% elif i.kind=='Lesson' %}✓ Completed{% else %}Submitted {{i.submitted}} UTC · {{i.score|string + '/100' if i.score!=none else 'Awaiting grade'}}<p class="text">{{i.response}}</p><b>{{i.feedback or ''}}</b>{% endif %}</aside>
+{% else %}<form method="post" action="/respond/{{i.id}}">{{token()}}
+{% if i.options %}{% for o in decode(i.options) %}<label class="option"><input type="radio" name="response" value="{{loop.index}}" required> {{o}}</label>{% endfor %}
+{% elif i.kind=='Assignment' %}<label>Your work<textarea required name="response" maxlength="20000"></textarea></label>{% endif %}
+<button>{{ {'Lesson':'Mark complete','Quiz':'Check answer','Assignment':'Submit work'}[i.kind]}}</button></form>
+{% endif %}</article>{% else %}<article>Nothing published here yet.</article>{% endfor %}
+{% endif %}{% endblock %}

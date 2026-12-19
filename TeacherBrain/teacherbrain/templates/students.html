@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% from 'charts.html' import metrics,bars,note %}
+{% block content %}
+<div class="row"><a href="/">← Class overview</a><a href="/course/{{current.id}}">Course content →</a></div>
+<h1>{{current.title}}</h1>
+<div class="row"><small>COURSE #{{current.id}} · CLASS REGISTER</small>{% if students %}<a href="#attendance">Take attendance ↓</a><a href="#results">Student performance ↓</a>{% endif %}</div>
+{{metrics(stats)}}
+<article><h2>Add students</h2><form method="post" action="/course/{{current.id}}/publish">{{token()}}
+<input type="hidden" name="kind" value="Enroll"><label>Registered student emails<input name="email" required maxlength="10000" placeholder="alex@example.org, sam@example.org"></label>
+<p class="note">Separate emails with commas. Students need to register before you can add them to {{current.title}}.</p><button>Add to this course</button></form></article>
+{% if students %}<article id="attendance"><h2>Attendance</h2>
+<form class="row" method="get" action="#attendance"><label>Class date<input type="date" required name="day" max="{{today}}" value="{{day}}"></label><button class="plain">Load date</button></form>
+<form method="post" action="?day={{day}}">{{token()}}
+<div class="row"><h3>{{day}}</h3><span>{{students|selectattr('status')|list|length}} of {{students|length}} marked</span></div>
+{% for s in students %}<div class="mark"><div><b>{{s.name}}</b><div class="note">{{s.email}}</div></div>
+<select aria-label="Attendance for {{s.email}}" name="{{s.student}}"><option value="">Unmarked</option>
+{% for choice in choices %}<option {{'selected' if choice==s.status}}>{{choice}}</option>{% endfor %}</select></div>{% endfor %}
+<button>Save attendance · {{day}}</button></form></article>
+<article id="results"><h2>Student performance</h2>{{note()}}
+{% for s in students %}<div class="compare"><div><b>{{s.name}}</b><div class="note">{{s.email}}</div>
+<div class="note">{{s.lessons}} lessons · {{s.submissions}} assignments · Quiz accuracy {{s.accuracy|int|string ~ '%' if s.accuracy!=none else '—'}}</div>
+<div class="note">{{s.present}} / {{s.total}} attended · {{s.graded}} graded</div></div>
+{{bars(s)}}<details><summary>Remove</summary><form method="post" action="/course/{{current.id}}/publish">{{token()}}
+<input type="hidden" name="student" value="{{s.student}}"><p class="note">Keep past records and revoke access to this course?</p><button name="kind" value="Remove">Confirm removal</button></form></details></div>{% endfor %}</article>
+{% else %}<article>Enroll a student above to start tracking attendance and performance.</article>{% endif %}
+{% endblock %}
